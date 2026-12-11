@@ -57,6 +57,22 @@ class RestApiTestSuite(unittest.TestCase):
 
             _dmsMirror.process_component_webhook.assert_called_once_with(data)
 
+    def test_register_component_version_artifact_skipped_event(self):
+        from ..dms_mirror import EventSkipped
+        with unittest.mock.patch('oc_dms_mirror.rest_api.app.routes.DmsMirrorBlueprint.get_dms_mirror') as _get_dms_mirror, \
+                unittest.mock.patch('oc_dms_mirror.rest_api.app.routes.structlog.get_logger') as _get_logger:
+            _dmsMirror = unittest.mock.MagicMock()
+            _dmsMirror.process_component_webhook = unittest.mock.MagicMock(
+                side_effect=EventSkipped('Event type is REGISTER_COMPONENT_VERSION_ARTIFACT, skipping'))
+            _get_dms_mirror.return_value = _dmsMirror
+            self.create_app()
+
+            response = self.test_client.post("/register-component-version-artifact",
+                                             json={"type": "REGISTER_COMPONENT_VERSION_ARTIFACT"})
+            self.assertEqual(response.status_code, 400)
+            _get_logger.return_value.error.assert_not_called()
+            _get_logger.return_value.info.assert_any_call('Event type is REGISTER_COMPONENT_VERSION_ARTIFACT, skipping')
+
     def test_get_gav_ok(self):
         with unittest.mock.patch('oc_dms_mirror.rest_api.app.routes.DmsMirrorBlueprint.get_dms_mirror') as _get_dms_mirror:
             _dmsMirror = unittest.mock.MagicMock()

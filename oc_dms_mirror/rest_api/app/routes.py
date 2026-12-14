@@ -4,7 +4,7 @@ import structlog
 from flask import Response, request, current_app, Blueprint
 from oc_logging import setup_json_logging
 
-from oc_dms_mirror.dms_mirror import DmsMirror
+from oc_dms_mirror.dms_mirror import DmsMirror, EventSkipped
 
 class DmsMirrorBlueprint:
     def __init__(self, name='dms_mirror'):
@@ -56,6 +56,10 @@ class DmsMirrorBlueprint:
         self.logger.info(f"POST {request.url_rule.rule} from [{request.remote_addr}] with payload: {request.get_json()}")
         try:
             self.dms_mirror.process_component_webhook(request.get_json())
+        except EventSkipped as _e:
+            # an event type this service does not handle: expected, so not an error
+            self.logger.info(str(_e))
+            return self.response_json(400, {"result": str(_e)})
         except Exception as _e:
             self.logger.error(str(_e))
             return self.response_json(400, {"result": str(_e)})

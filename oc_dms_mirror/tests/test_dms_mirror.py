@@ -8,7 +8,7 @@ import unittest
 import unittest.mock
 from unittest.mock import Mock, call
 import requests.exceptions
-from ..dms_mirror import DmsMirror, DMS_UNAVAILABLE
+from ..dms_mirror import DmsMirror, DMS_UNAVAILABLE, EventSkipped
 from oc_cdtapi.DmsAPI import DmsAPIv3
 from oc_cdtapi.API import HttpAPIError
 from string import Template
@@ -747,6 +747,15 @@ class DmsMirrorTestSuite(DmsMirrorTestBase):
 
         self.dmsmirror.register_component.assert_not_called()
         self.dmsmirror.process_artifact.assert_not_called()
+
+    def test_process_component_webhook__wrong_event_type_is_not_an_error(self):
+        self.dmsmirror.logger = Mock()
+
+        with self.assertRaises(EventSkipped):
+            self.dmsmirror.process_component_webhook(payload={'type': 'REGISTER_COMPONENT_VERSION_ARTIFACT'})
+
+        self.dmsmirror.logger.info.assert_called_once()
+        self.dmsmirror.logger.error.assert_not_called()
 
     def test_process_component_webhook__missing_component_version(self):
         self.dmsmirror.process_artifact = unittest.mock.MagicMock()

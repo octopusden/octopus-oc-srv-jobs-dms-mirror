@@ -25,6 +25,14 @@ from requests.exceptions import ConnectionError
 # not None: an empty answer from DMS is a valid result, a failed one is not
 DMS_UNAVAILABLE = object()
 
+class EventSkipped(Exception):
+    """
+    The webhook event is not one this service handles.
+    DMS sends every event type to the webhook, so this is expected and not a failure.
+    """
+    pass
+
+
 class DmsMirror:
     """
     A class for artifacts mirroring from Dms API
@@ -147,8 +155,8 @@ class DmsMirror:
 
         if event_type != self.DmsEventType.PUBLISH_COMPONENT_VERSION.value:
             _err_msg = f"Event type is {event_type}, skipping"
-            self.logger.error(self.__log_msg(_err_msg))
-            raise Exception(_err_msg)
+            self.logger.info(self.__log_msg(_err_msg))
+            raise EventSkipped(_err_msg)
 
         component_data = payload.get('componentVersion', {})
         if not component_data or not isinstance(component_data, dict):

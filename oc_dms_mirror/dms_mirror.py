@@ -138,6 +138,8 @@ class DmsMirror:
 
     def _get_queue_client(self):
         # Set AMQP Credentials to be taken from VaultAPI
+        if not self._args.msg_target == 'amqp':
+            return None
         _q = ChecksumsQueueClient()
         _q.setup_from_args(self._args)
         _q.connect()
@@ -533,13 +535,13 @@ class DmsMirror:
         if self._args.msg_target == "amqp":
             # Send to RabbitMQ
             self.queue_client.connect()
-            self.logger.info(self.__log_msg(f"About to send queue to mq"))
+            self.logger.info(self.__log_msg(f"About to send register_file message to mq"))
             resp = self.queue_client.register_file(_location, ci_type, 0)
             self.logger.debug(self.__log_msg(f"Register response: [{resp}]"))
             self.queue_client.disconnect()
         else:
             # Send to PSQL MQ
-            self.logger.info(self.__log_msg(f"About to send queue to psql"))
+            self.logger.info(self.__log_msg(f"About to send register_file message to psql"))
             params = {
                 "location": _location,
                 "citype": ci_type,

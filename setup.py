@@ -2,7 +2,7 @@
 
 from setuptools import setup
 
-__version = "3.7.4"
+__version = "3.7.5"
 
 setup(
     name="oc-dms-mirror",
